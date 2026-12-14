@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+
+{% block title %}{% if challenge %}{{ challenge.name }} {{ challenge.year }}{% else %}Retos{% endif %} · Ranking Bicipasieros{% endblock %}
+{% block body_class %}{% if challenge and challenge.theme %}theme-{{ challenge.theme }}{% endif %}{% endblock %}
+
+{% set ornaments = {1: "xmas-ornament--red", 2: "xmas-ornament--gold", 3: "xmas-ornament--green"} %}
+
+{% block content %}
+{% if not challenge %}
+<section class="hero">
+    <div class="hero__text">
+        <p class="eyebrow">Retos Bicipasieros</p>
+        <h1 class="hero__title">No hay retos por ahora</h1>
+        <p class="fresh">Cuando haya un nuevo reto lo verás aquí.</p>
+    </div>
+</section>
+<a class="btn btn--ghost" href="/">Ver ranking</a>
+{% else %}
+<div class="xmas" data-challenge="{{ challenge.id }}" data-status="{{ challenge.status }}">
+    <section class="xmas-hero" aria-labelledby="reto-titulo">
+        <span class="xmas-lights" aria-hidden="true"></span>
+        <span class="xmas-snow" aria-hidden="true"></span>
+        <div class="xmas-hero__body">
+            <p class="xmas-hero__eyebrow">🎄 {{ challenge.start_label }} – {{ challenge.end_label }} {{ challenge.year }} 🎄</p>
+            <h1 class="xmas-hero__title" id="reto-titulo">{{ challenge.name }} {{ challenge.year }}</h1>
+            <p class="xmas-hero__lead">Gana el bicipasiero que más kilómetros pedalee al aire libre del {{ challenge.start_label }} al {{ challenge.end_label }}.</p>
+            <p class="xmas-chip" role="status">
+                {% if challenge.status == "upcoming" %}
+                {% if challenge.days == 1 %}¡Empieza mañana!{% else %}Empieza en {{ challenge.days }} días{% endif %}
+                {% elif challenge.status == "active" %}
+                {% if challenge.days == 1 %}¡Último día!{% else %}Quedan {{ challenge.days }} días{% endif %}
+                {% else %}
+                Reto terminado · ¡Felices fiestas!
+                {% endif %}
+            </p>
+        </div>
+        {% if challenge.athletes %}
+        <ul class="xmas-stats" aria-label="Totales del reto">
+            <li><span class="xmas-stats__value num">{{ challenge.totals.distance|number(0) }}</span><span class="xmas-stats__label">km navideños</span></li>
+            <li><span class="xmas-stats__value num">{{ challenge.totals.activities|number(0) }}</span><span class="xmas-stats__label">rodadas</span></li>
+            <li><span class="xmas-stats__value num">{{ challenge.totals.athletes }}</span><span class="xmas-stats__label">participantes</span></li>
+        </ul>
+        {% endif %}
+    </section>
+
+    {% if challenge.leader %}
+    {% set leader = challenge.leader %}
+    <section class="xmas-leader" aria-labelledby="reto-lider">
+        <h2 class="eyebrow xmas-leader__title" id="reto-lider">{% if challenge.status == "finished" %}🏆 Ganador del {{ challenge.name }}{% else %}⭐ Va ganando{% endif %}</h2>
+        {{ avatar(leader, "avatar--xl xmas-leader__avatar") }}
+        <span class="xmas-leader__name">{{ leader.name }}</span>
+        <span class="xmas-leader__value"><span class="num">{{ leader.distance|number(1) }}</span> <span class="unit">{% if challenge.status == "finished" %}km en {{ challenge.total_days }} días{% else %}km hasta ahora{% endif %}</span></span>
+    </section>
+
+    <section class="xmas-board" aria-label="Clasificación del reto">
+        <ol class="xmas-rows">
+            {% for a in challenge.athletes %}
+            <li class="xmas-row">
+                <span class="xmas-ornament {{ ornaments.get(a.rank, '') }} num"><span class="sr-only">Posición </span>{{ a.rank }}</span>
+                {{ avatar(a) }}
+                <span class="xmas-row__name">{{ a.name }}</span>
+                <span class="xmas-row__value"><span class="num">{{ a.distance|number(1) }}</span> <span class="unit">km</span></span>
+                <span class="xmas-row__bar" aria-hidden="true"><span class="xmas-row__fill" style="width: {{ a.pct_distance }}%"></span></span>
+                <span class="xmas-row__sub">{{ a.activities }} {% if a.activities == 1 %}rodada{% else %}rodadas{% endif %} · {{ a.elevation|number(0) }} m</span>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% else %}
+    <div class="board__empty xmas-empty">
+        <strong>{% if challenge.status == "upcoming" %}¡Prepárate para pedalear! 🎅{% else %}Aún no hay rodadas en el reto{% endif %}</strong>
+        <span>La clasificación aparecerá con las primeras rodadas del {{ challenge.start_label }} en adelante.</span>
+    </div>
+    {% endif %}
+
+    <section class="xmas-rules" aria-labelledby="reto-reglas">
+        <h2 class="xmas-rules__title" id="reto-reglas">Cómo participar</h2>
+        <ul class="xmas-rules__list">
+            <li>Cuentan tus rodadas al aire libre registradas en Strava del {{ challenge.start_label }} al {{ challenge.end_label }}, según la fecha en que las hiciste.</li>
+            <li>Gana quien sume más kilómetros. Si hay empate, gana quien tenga más desnivel.</li>
+            <li>La clasificación se actualiza cada hora. La última actualización es a las 11 p. m. del {{ challenge.end_label }}: sube tus rodadas a Strava antes de esa hora para que cuenten.</li>
+        </ul>
+        <div class="xmas-rules__actions">
+            <a class="btn btn--accent" href="/#unete">Únete al ranking</a>
+            <a class="btn btn--ghost" href="/">Ver ranking anual</a>
+        </div>
+        <p class="xmas-rules__fresh">Última actualización: {{ last_updated }}</p>
+    </section>
+</div>
+{% endif %}
+{% endblock %}

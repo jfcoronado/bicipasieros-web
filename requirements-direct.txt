@@ -1,0 +1,5 @@
+Flask
+requests
+azure-storage-blob
+gunicorn
+certifi

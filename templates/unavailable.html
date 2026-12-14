@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking no disponible · Ranking Bicipasieros{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero__text">
+        <p class="eyebrow">Ranking Bicipasieros</p>
+        <h1 class="hero__title">Volvemos pronto</h1>
+        <p class="fresh">El ranking no está disponible en este momento. Vuelve a intentarlo en unos minutos.</p>
+    </div>
+</section>
+<div class="board__empty">
+    <strong>Datos temporalmente no disponibles</strong>
+    <span>Estamos teniendo problemas para leer el ranking. Tus rodadas siguen registrándose en Strava.</span>
+    <a class="btn btn--ghost" href="{{ request.path }}">Reintentar</a>
+</div>
+{% endblock %}

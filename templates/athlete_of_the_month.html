@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+
+{% block title %}Bicipasiero del Mes · Ranking Bicipasieros{% endblock %}
+
+{% set labels = {"distance": "Distancia", "elevation": "Altimetría"} %}
+{% set state_copy = {
+    "no_winner": "Sin ganador: todos los atletas activos ya ganaron esta categoría este año.",
+    "no_activity": "Sin actividad este mes.",
+    "unavailable": "Categoría no disponible.",
+} %}
+
+{# One category of one month. Both categories are always rendered; the switch
+   in app.js hides one of them. #}
+{% macro winner(entry, category, size) -%}
+<div class="monthly-winner" data-category="{{ category }}">
+    <span class="monthly-winner__category">{{ labels[category] }}</span>
+    {% if entry.state == "winner" %}
+    {{ avatar(entry, size) }}
+    <span class="monthly-winner__name">{{ entry.name }}</span>
+    <span class="monthly-winner__value"><span class="num">{{ entry.value }}</span> <span class="unit">{{ entry.unit }}{% if size == "avatar--featured" %} en el mes{% endif %}</span></span>
+    {% else %}
+    <span class="monthly-winner__empty">{{ state_copy[entry.state] }}</span>
+    {% endif %}
+</div>
+{%- endmacro %}
+
+{% block content %}
+<div class="monthly" data-monthly>
+    <section class="hero">
+        <div class="hero__text">
+            <p class="eyebrow">Reconocimientos {{ year }}</p>
+            <h1 class="hero__title">Bicipasiero del Mes</h1>
+            <p class="fresh">Un ganador distinto cada mes por categoría · Última actualización: {{ last_updated }}</p>
+        </div>
+        {% if completed %}
+        <div class="controls" data-requires-js hidden>
+            <div class="segmented" role="group" aria-label="Categoría">
+                <button type="button" class="segmented__btn" aria-pressed="true" data-category-button="distance">Distancia</button>
+                <button type="button" class="segmented__btn" aria-pressed="false" data-category-button="elevation">Altimetría</button>
+            </div>
+            <p class="sr-only" aria-live="polite" data-category-status></p>
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="monthly-top">
+        <section class="monthly-progress" aria-label="Mes en curso">
+            <span class="monthly-progress__icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <div class="monthly-progress__text">
+                <p class="monthly-progress__title"><span>{{ in_progress }}</span> <span class="badge">En curso</span></p>
+                <p class="monthly-progress__note">El ganador se anuncia cuando termine el mes.</p>
+                <a class="btn btn--ghost monthly-progress__link" href="/">Ver ranking</a>
+            </div>
+        </section>
+
+        {% if featured %}
+        <section class="monthly-featured" aria-labelledby="ultimo-ganador">
+            <h2 class="eyebrow" id="ultimo-ganador">Último ganador · {{ featured.month_name }}</h2>
+            {{ winner(featured.distance, "distance", "avatar--featured") }}
+            {{ winner(featured.elevation, "elevation", "avatar--featured") }}
+        </section>
+        {% endif %}
+    </div>
+
+    {% if earlier %}
+    <section class="monthly-earlier" aria-labelledby="meses-anteriores">
+        <h2 class="monthly-earlier__title" id="meses-anteriores">Meses anteriores</h2>
+        <ul class="monthly-list">
+            {% for month in earlier %}
+            <li class="monthly-item">
+                <h3 class="monthly-item__month">{{ month.month_name }}</h3>
+                {{ winner(month.distance, "distance", "avatar--month") }}
+                {{ winner(month.elevation, "elevation", "avatar--month") }}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if upcoming %}
+    <p class="monthly-upcoming">Próximos meses: {{ upcoming }}.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{# Avatar: colored initials underneath and, when published, the athlete's Strava
+   photo on top. A photo that fails to load removes itself, revealing the
+   initials (spec 007: no storage photos). #}
+{% macro avatar(a, size="") -%}
+<span class="avatar {{ size }} avatar--tone-{{ a.tone|default(0) }}" aria-hidden="true" data-field="avatar">
+    <span data-field="initials">{{ a.initials }}</span>
+    {% if a.strava_photo_url %}<img src="{{ a.strava_photo_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-field="photo" onerror="this.remove()">{% endif %}
+</span>
+{%- endmacro %}

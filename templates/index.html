@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+
+{% set places = {1: "1.er lugar", 2: "2.º lugar", 3: "3.er lugar"} %}
+
+{# One definition per item, used for the server render and for the <template>
+   elements that app.js clones when the metric or search changes. #}
+{# The slot (list position) sets the podium layout; the rank sets the medal and
+   place label, so shared places show correctly (spec 005). #}
+{% macro podium_item(a, slot) -%}
+<li class="podium__item podium__slot--{{ slot }} podium__item--rank-{{ a.rank }}" data-field="podium-item">
+    {{ avatar(a, "avatar--lg") }}
+    <span class="podium__text">
+        <span class="podium__place" data-field="place">{{ places.get(a.rank, "") }}</span>
+        <span class="podium__name" data-field="name">{{ a.name }}</span>
+        <span class="podium__value"><span class="num" data-field="value">{{ a.distance|number(1) }}</span> <span class="unit" data-field="unit">km</span></span>
+    </span>
+    <span class="podium__step" aria-hidden="true" data-field="step">{{ a.rank }}</span>
+</li>
+{%- endmacro %}
+
+{% macro row_item(a) -%}
+<li class="row">
+    <span class="row__rank num"><span class="sr-only">Posición </span><span data-field="rank">{{ a.rank }}</span></span>
+    {{ avatar(a) }}
+    <span class="row__name" data-field="name">{{ a.name }}</span>
+    <span class="row__value"><span class="num" data-field="value">{{ a.distance|number(1) }}</span> <span class="unit" data-field="unit">km</span></span>
+    <span class="row__bar" aria-hidden="true"><span class="row__fill" data-field="bar" style="width: {{ a.pct_distance }}%"></span></span>
+    <span class="row__sub" data-field="sub">{{ a.activities }} rodadas · {{ a.elevation|number(0) }} m</span>
+    <span class="row__col row__col--activities"><span class="sr-only">Rodadas: </span><span data-field="activities">{{ a.activities }}</span></span>
+    <span class="row__col row__col--distance"><span class="sr-only">Distancia: </span><span data-field="distance">{{ a.distance|number(1) }}</span> km</span>
+    <span class="row__col row__col--elevation"><span class="sr-only">Altimetría: </span><span data-field="elevation">{{ a.elevation|number(0) }}</span> m</span>
+</li>
+{%- endmacro %}
+
+{% macro join_section() -%}
+<section class="join" id="unete" aria-labelledby="unete-titulo">
+    <h2 class="join__title" id="unete-titulo">¿Aún no apareces en el ranking?</h2>
+    <p class="join__text">Conecta tu cuenta de Strava y tus rodadas al aire libre se sumarán en la próxima actualización.</p>
+    <a class="join__button" href="/authorize">
+        <img class="on-light" src="{{ url_for('static', filename='img/strava-connect-orange.svg') }}" alt="Connect with Strava" width="237" height="48">
+        <img class="on-dark" src="{{ url_for('static', filename='img/strava-connect-white.svg') }}" alt="Connect with Strava" width="237" height="48">
+    </a>
+    <p class="join__consent">Al conectar, tu nombre, tu foto de perfil y tus totales aparecerán públicamente en este ranking.</p>
+</section>
+{%- endmacro %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero__text">
+        <p class="eyebrow">Temporada {{ season }}</p>
+        <h1 class="hero__title">Ranking de la comunidad</h1>
+        {% if freshness.relative and freshness.stale %}
+        <p class="fresh fresh--stale" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.01"/></svg>
+            <strong>Datos con retraso</strong>
+            <span>· Actualizado {{ freshness.relative }} · {{ freshness.label }}</span>
+        </p>
+        {% elif freshness.relative %}
+        <p class="fresh">
+            <span class="fresh__dot" aria-hidden="true"></span>
+            <span>Actualizado {{ freshness.relative }} · {{ freshness.label }}</span>
+        </p>
+        {% else %}
+        <p class="fresh">Última actualización: {{ freshness.display }}</p>
+        {% endif %}
+    </div>
+    {% if athletes %}
+    <ul class="totals" aria-label="Totales de la comunidad">
+        <li class="tile"><span class="tile__label">Kilómetros</span><span class="tile__value"><span class="num">{{ totals.distance|number(0) }}</span> <span class="unit">km</span></span></li>
+        <li class="tile"><span class="tile__label">Rodadas</span><span class="tile__value"><span class="num">{{ totals.activities|number(0) }}</span></span></li>
+        <li class="tile"><span class="tile__label">Desnivel</span><span class="tile__value"><span class="num">{{ (totals.elevation / 1000)|number(1) }}</span> <span class="unit">mil m</span></span></li>
+        <li class="tile"><span class="tile__label">Atletas</span><span class="tile__value"><span class="num">{{ totals.athletes }}</span></span></li>
+    </ul>
+    {% endif %}
+</section>
+
+{% if challenge %}
+<a class="xmas-banner{% if challenge.theme %} xmas-banner--{{ challenge.theme }}{% endif %}" href="/reto" data-challenge-banner>
+    <span class="xmas-lights" aria-hidden="true"></span>
+    <span class="xmas-banner__icon" aria-hidden="true">{% if challenge.theme == "navidad" %}🎄{% else %}🏁{% endif %}</span>
+    <span class="xmas-banner__text">
+        <span class="xmas-banner__title">{{ challenge.name }} {{ challenge.year }}</span>
+        <span class="xmas-banner__note">
+            {% if challenge.status == "upcoming" %}Del {{ challenge.start_label }} al {{ challenge.end_label }}: gana quien más kilómetros pedalee. {% if challenge.days == 1 %}¡Empieza mañana!{% else %}Empieza en {{ challenge.days }} días.{% endif %}
+            {% elif challenge.leader and challenge.status == "active" %}Va ganando {{ challenge.leader.name }} con {{ challenge.leader.distance|number(1) }} km · {% if challenge.days == 1 %}¡Último día!{% else %}Quedan {{ challenge.days }} días{% endif %}
+            {% elif challenge.status == "active" %}¡Ya empezó! Cada kilómetro al aire libre del {{ challenge.start_label }} al {{ challenge.end_label }} cuenta.
+            {% elif challenge.leader %}Ganador: {{ challenge.leader.name }} con {{ challenge.leader.distance|number(1) }} km
+            {% else %}El reto terminó.{% endif %}
+        </span>
+    </span>
+    <span class="xmas-banner__cta">Ver el reto</span>
+</a>
+{% endif %}
+
+<div class="layout">
+    <div class="board" data-board data-metric="distance">
+        {% if athletes %}
+        <div class="controls" data-requires-js hidden>
+            <div class="segmented" role="group" aria-label="Ordenar ranking por">
+                <button type="button" class="segmented__btn" aria-pressed="true" data-metric-button="distance">Distancia</button>
+                <button type="button" class="segmented__btn" aria-pressed="false" data-metric-button="elevation">Altimetría</button>
+            </div>
+            <div class="search">
+                <label class="search__label" for="buscar">Buscar atleta</label>
+                <input class="search__input" id="buscar" type="search" placeholder="Nombre del atleta" autocomplete="off" data-search>
+            </div>
+        </div>
+
+        <ol class="podium" aria-label="Podio" data-podium>
+            {% for a in athletes[:3] %}{{ podium_item(a, loop.index) }}{% endfor %}
+        </ol>
+
+        <section class="ranking" aria-label="Ranking completo" data-ranking-section {% if athletes|length <= 3 %}hidden{% endif %}>
+            <div class="ranking__head" aria-hidden="true">
+                <span>#</span><span>Atleta</span><span class="col-activities">Rodadas</span><span class="col-distance">Distancia</span><span class="col-elevation">Altimetría</span>
+            </div>
+            <ol class="rows" data-rows>
+                {% for a in athletes[3:] %}{{ row_item(a) }}{% endfor %}
+            </ol>
+            <p class="ranking__empty" data-no-results hidden>No hay atletas con ese nombre.</p>
+        </section>
+        <p class="sr-only" aria-live="polite" data-results-status></p>
+
+        <template data-podium-template>{{ podium_item({"rank": 1}, 1) }}</template>
+        <template data-row-template>{{ row_item({"rank": 4}) }}</template>
+        <script type="application/json" data-ranking>{{ athletes|tojson }}</script>
+        {% else %}
+        <div class="board__empty">
+            <strong>Aún no hay datos del ranking</strong>
+            <span>El ranking aparecerá después de la próxima sincronización.</span>
+        </div>
+        {% endif %}
+
+        {{ join_section() }}
+    </div>
+
+    <aside class="sidebar" aria-label="Bicipasiero del Mes">
+        <section class="motm">
+            <h2 class="eyebrow motm__title">Bicipasiero del Mes</h2>
+            {% set latest = recent_winners[0] if recent_winners else None %}
+            {% if winners_unavailable %}
+            <p class="motm__empty">Los ganadores del mes no están disponibles en este momento.</p>
+            {% elif latest and latest.has_winner %}
+            <div class="motm__winner">
+                {{ avatar(latest, "avatar--xl") }}
+                <span class="motm__month">{{ latest.month_name }} {{ latest.year }}</span>
+                <span class="motm__name">{{ latest.name }}</span>
+                <span class="motm__value"><span class="num">{{ latest.distance|number(1) }}</span> <span class="unit">km en el mes</span></span>
+            </div>
+            {% elif latest %}
+            <p class="motm__empty">{{ latest.month_name }} {{ latest.year }}: aún no hay ganador.</p>
+            {% else %}
+            <p class="motm__empty">Aún no hay meses completados este año.</p>
+            {% endif %}
+            {% if recent_winners|length > 1 and not winners_unavailable %}
+            <ul class="motm__list">
+                {% for m in recent_winners[1:] %}
+                <li class="motm__row">
+                    <span class="motm__row-month">{{ m.month_name }}</span>
+                    {% if m.has_winner %}
+                    <span class="motm__row-name">{{ m.name }}</span>
+                    <span class="motm__row-value">{{ m.distance|number(1) }} km</span>
+                    {% else %}
+                    <span class="motm__row-name">Aún no hay ganador</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            <a class="btn btn--ghost" href="/athlete_of_the_month">Ver todos los meses</a>
+        </section>
+    </aside>
+</div>
+{% endblock %}
